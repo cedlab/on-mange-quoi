@@ -102,6 +102,22 @@ export function openSlot(date, slotId) {
   };
   const addRecipe = (r) => save([...entries, { recipeId: r.id, title: r.title, servings: defaultServings(slotId) }]);
   const addText = (text) => text && save([...entries, { text }]);
+  // Texte libre en cours de modification (index dans entries, -1 sinon).
+  let editing = -1;
+  const editText = (i) => { editing = i; draw(); };
+  const textEditor = (e, i) => {
+    const input = h('input', { class: 'input grow', value: e.text, autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'Texte du repas' });
+    queueMicrotask(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); });
+    return h('form', {
+      class: 'row gap text-edit', onsubmit: (ev) => {
+        ev.preventDefault();
+        const t = input.value.trim();
+        editing = -1;
+        if (t && t !== e.text) save(entries.map((x, j) => (j === i ? { ...x, text: t } : x)));
+        else draw();
+      },
+    }, input, h('button', { class: 'btn primary small', type: 'submit' }, 'OK'));
+  };
   // Depuis Mes envies : ajouté au repas, et retiré de la sélection (avec « Garder »).
   const addFromSelection = async (item) => {
     const r = item.recipeId ? store.recipe(item.recipeId) : null;
@@ -221,14 +237,19 @@ export function openSlot(date, slotId) {
           r ? h('a', { class: 'entry-open', href, onclick: openRecipe, 'aria-label': `Ouvrir ${r.title}` }, thumbWithSource(r, 44))
             : h('span', { class: 'thumb thumb-empty', style: { width: '44px', height: '44px' } }, e.text ? '✏️' : '🍽️'),
           h('div', { class: 'grow' },
-            r ? h('a', { class: 'entry-title', href, onclick: openRecipe }, entryLabel(e, store.byId)) : h('strong', null, entryLabel(e, store.byId)),
+            r ? h('a', { class: 'entry-title', href, onclick: openRecipe }, entryLabel(e, store.byId))
+              // Texte libre : le toucher permet de le corriger.
+              : e.text && editing === i ? textEditor(e, i)
+                : e.text ? h('button', { class: 'entry-title entry-text', type: 'button', onclick: () => editText(i) }, entryLabel(e, store.byId))
+                  : h('strong', null, entryLabel(e, store.byId)),
             e.recipeId && h('div', { class: 'mini-stepper' },
               h('button', { class: 'step-btn small', 'aria-label': 'Moins de portions', disabled: e.servings <= 0.5,
                 onclick: () => save(entries.map((x, j) => (j === i ? { ...x, servings: Math.max(0.5, x.servings - (x.servings > 1 ? 1 : 0.5)) } : x))) }, icon('minus', 16)),
               h('span', null, fmtServings(e.servings)),
               h('button', { class: 'step-btn small', 'aria-label': 'Plus de portions',
                 onclick: () => save(entries.map((x, j) => (j === i ? { ...x, servings: x.servings + (x.servings < 1 ? 0.5 : 1) } : x))) }, icon('plus', 16))),
-            h('div', { class: 'entry-chips' },
+            editing !== i && h('div', { class: 'entry-chips' },
+              e.text && h('button', { class: 'prep-chip', type: 'button', onclick: () => editText(i) }, icon('edit', 15), 'Modifier'),
               // Changer de repas ou de jour (midi → soir…).
               h('button', {
                 class: 'prep-chip', type: 'button', onclick: () => moveSheet(date, slotId, i, () => s.close()),
