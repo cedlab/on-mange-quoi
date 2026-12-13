@@ -2705,6 +2705,18 @@ code {
   text-decoration-color: color-mix(in srgb, var(--primary) 45%, transparent);
   text-underline-offset: 3px;
 }
+.entry-text {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.text-edit .input {
+  min-width: 0;
+}
 .entry-open {
   flex: none;
   display: inline-flex;
