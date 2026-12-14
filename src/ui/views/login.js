@@ -11,6 +11,8 @@ const AUTH_ERRORS = {
   'auth/web-storage-unsupported': 'Ce navigateur bloque le stockage (navigation privée ?). Essaie dans Safari ou Chrome en mode normal.',
 };
 
+const SLOW_MS = 10000;
+
 function brand(subtitle) {
   return h('div', { class: 'brand' },
     h('img', { class: 'brand-icon', src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: '' }),
@@ -21,7 +23,16 @@ function brand(subtitle) {
 export function gateView(store) {
   const { status, user } = store;
   if (status === 'loading' || status === 'checking') {
-    return h('div', { class: 'gate' }, brand(status === 'checking' ? 'Vérification de l’accès…' : ''), h('div', { class: 'spinner' }));
+    const el = h('div', { class: 'gate' }, brand(status === 'checking' ? 'Vérification de l’accès…' : ''), h('div', { class: 'spinner' }));
+    // Réseau lent ou Google qui ne répond pas : on ne reste pas bloqué sur l'icône.
+    setTimeout(() => {
+      if (!el.isConnected) return;
+      el.append(h('div', { class: 'card stack slow-net' },
+        h('h2', null, 'Connexion lente'),
+        h('p', { class: 'muted' }, 'Google met du temps à répondre. Vérifie le Wi-Fi ou la 4G, puis réessaie.'),
+        h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Réessayer')));
+    }, SLOW_MS);
+    return el;
   }
   if (status === 'denied') {
     return h('div', { class: 'gate' },

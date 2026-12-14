@@ -77,27 +77,53 @@ export class Store {
       this.emit('status');
       return;
     }
+    // Déjà vérifié sur ce téléphone : l'app s'ouvre tout de suite, l'accès est
+    // revérifié en arrière-plan (sans attendre le réseau).
+    if (remembered() === user.email) {
+      this.status = 'ready';
+      this.emit('status');
+      this.watch();
+      this.checkAccess(user).then((ok) => {
+        if (!ok && this.user === user) this.deny();
+      }, (e) => {
+        if (e.code === 'permission-denied' && this.user === user) this.deny();
+      });
+      return;
+    }
     this.status = 'checking';
     this.emit('status');
     try {
-      let members = await this.backend.getMembers();
-      if (members === null && user.email === OWNER_EMAIL) {
-        members = [OWNER_EMAIL];
-        await this.backend.setMembers(members);
-      }
-      const ok = user.email === OWNER_EMAIL || (members || []).includes(user.email);
-      this.status = ok ? 'ready' : 'denied';
+      this.status = (await this.checkAccess(user)) ? 'ready' : 'denied';
     } catch (e) {
       if (e.code === 'permission-denied') this.status = 'denied';
-      else if (remembered() === user.email) this.status = 'ready'; // hors ligne : déjà vérifié sur ce téléphone
       else {
         this.status = 'error';
         this.error = e;
       }
     }
+    if (this.user !== user) return;
     remember(this.status === 'ready' ? user.email : null);
     this.emit('status');
     if (this.status === 'ready') this.watch();
+  }
+
+  /** L'adresse est-elle dans la liste des membres ? (le propriétaire crée la liste au premier lancement) */
+  async checkAccess(user) {
+    let members = await this.backend.getMembers();
+    if (members === null && user.email === OWNER_EMAIL) {
+      members = [OWNER_EMAIL];
+      await this.backend.setMembers(members);
+    }
+    return user.email === OWNER_EMAIL || (members || []).includes(user.email);
+  }
+
+  /** Accès retiré : on arrête l'écoute et on affiche « Accès réservé ». */
+  deny() {
+    this.unwatch?.();
+    this.unwatch = null;
+    this.status = 'denied';
+    remember(null);
+    this.emit('status');
   }
 
   watch() {

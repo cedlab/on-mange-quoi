@@ -36,6 +36,24 @@ describe('accès', () => {
     await tick();
     expect(store.status).toBe('ready');
   });
+  it('déjà vérifié sur ce téléphone : s’ouvre sans attendre le réseau', async () => {
+    globalThis.localStorage = { getItem: () => 'maman@exemple.fr', setItem: () => {}, removeItem: () => {} };
+    const backend = createMemoryBackend({ email: 'maman@exemple.fr', members: ['maman@exemple.fr'] });
+    backend.getMembers = () => new Promise(() => {}); // Google ne répond pas
+    const store = new Store(backend).start();
+    await tick();
+    await store.signIn();
+    await tick();
+    expect(store.status).toBe('ready');
+  });
+  it('déjà vérifié mais retiré de la liste : accès refusé après la vérification', async () => {
+    const removed = vi.fn();
+    globalThis.localStorage = { getItem: () => 'papa@exemple.fr', setItem: () => {}, removeItem: removed };
+    const store = await signedIn('papa@exemple.fr', ['maman@exemple.fr']);
+    await tick();
+    expect(store.status).toBe('denied');
+    expect(removed).toHaveBeenCalled();
+  });
 });
 
 describe('recettes', () => {
