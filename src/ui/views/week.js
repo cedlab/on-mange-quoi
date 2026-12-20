@@ -317,6 +317,7 @@ function prepSheet(mealDate, entry, onSave) {
           h('span', { class: 'menu-icon' }, offset === c.offset ? icon('check', 20) : ''), h('span', { class: 'grow' }, c.label, h('small', null, c.sub)))),
         h('button', {
           class: `menu-item ${custom ? 'on' : ''}`, onclick: () => openCalendar({
+            single: true,
             title: 'Préparer quel jour ?', from: addDays(mealDate, -1), planned: plannedDays(store.plans),
             actions: [{ label: 'Ce jour-là', primary: true, onPick: (d) => { offset = Math.max(0, Math.min(14, daysBetween(d, mealDate).length - 1)); draw(); } }],
           }),
@@ -590,6 +591,7 @@ function todoEditSheet(date, t) {
       dayStepper(day, { onPrev: () => { day = addDays(day, -1); draw(); }, onNext: () => { day = addDays(day, 1); draw(); } }),
       h('button', {
         type: 'button', class: 'link-btn', onclick: () => openCalendar({
+          single: true,
           title: 'Déplacer la tâche', from: day, planned: plannedDays(store.plans),
           actions: [{ label: 'Ce jour-là', primary: true, onPick: (x) => { day = x; draw(); } }],
         }),
@@ -661,8 +663,11 @@ function moveSheet(date, slotId, index, closeParent) {
   let d = date;
   let slot = other;
   const body = h('div', { class: 'stack' });
-  const days = Array.from({ length: 7 }, (_, i) => addDays(date, i - 3));
+  // Les 7 jours autour du plat ; un jour choisi plus loin (calendrier) recentre la ligne.
+  const around = (c) => Array.from({ length: 7 }, (_, i) => addDays(c, i - 3));
+  let days = around(date);
   function draw() {
+    if (!days.includes(d)) days = around(d);
     const same = d === date && slot === slotId;
     setChildren(body,
       h('p', { class: 'small muted' }, `${entryLabel(entry, store.byId)}, actuellement ${shortDay(date)} ${SLOT_WORD[slotId]}.`),
@@ -671,6 +676,7 @@ function moveSheet(date, slotId, index, closeParent) {
       }, h('small', null, dayName(x).slice(0, 3)), h('strong', null, String(dayNumber(x)))))),
       h('button', {
         type: 'button', class: 'link-btn', onclick: () => openCalendar({
+          single: true,
           title: 'Déplacer à quel jour ?', from: d, planned: plannedDays(store.plans),
           actions: [{ label: 'Ce jour-là', primary: true, onPick: (x) => { d = x; draw(); } }],
         }),
@@ -887,6 +893,7 @@ export function weekView(_, query = {}) {
         h('button', { class: 'icon-btn', 'aria-label': '7 jours avant', onclick: () => go(addDays(currentWeek, -7)) }, icon('back', 20)),
         h('button', {
           class: 'week-title', onclick: () => openCalendar({
+            single: true,
             title: 'Aller à…', from: currentWeek, planned,
             actions: [{ label: 'Voir à partir de ce jour', primary: true, onPick: (a) => go(a) }],
           }),

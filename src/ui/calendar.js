@@ -9,7 +9,7 @@ import { icon } from './icons.js';
  * options : { from, to, planned: Set de dates, title, actions: [{ label, primary, onPick(from, to) }] }
  * Toucher un jour le choisit ; toucher un 2e jour forme la période ; un 3e recommence.
  */
-export function openCalendar({ from = null, to = null, planned = new Set(), title = 'Calendrier', actions = [], hint } = {}) {
+export function openCalendar({ from = null, to = null, planned = new Set(), title = 'Calendrier', actions = [], hint, single = false } = {}) {
   const today = todayISO();
   let start = from;
   let end = to || from;
@@ -19,7 +19,11 @@ export function openCalendar({ from = null, to = null, planned = new Set(), titl
   const body = h('div', { class: 'stack calendar' });
 
   const pick = (iso) => {
-    if (!start || (start && end && start !== end) || (start === end && iso === start)) {
+    // Un seul jour (déplacer un plat, une tâche…) : chaque toucher remplace le jour choisi.
+    if (single) {
+      start = iso;
+      end = iso;
+    } else if (!start || (start && end && start !== end) || (start === end && iso === start)) {
       start = iso;
       end = iso;
     } else {
@@ -49,7 +53,7 @@ export function openCalendar({ from = null, to = null, planned = new Set(), titl
         })),
       h('p', { class: 'cal-summary' }, a
         ? (a === b ? formatShort(a) : `Du ${formatShort(a)} au ${formatShort(b)} · ${plural(count, 'jour', 'jours')}`)
-        : 'Touche un jour, puis un autre pour choisir une période.'),
+        : single ? 'Touche un jour.' : 'Touche un jour, puis un autre pour choisir une période.'),
       h('div', { class: 'stack tight' }, actions.map((act) => h('button', {
         class: `btn ${act.primary ? 'primary' : 'ghost'}`, disabled: !a,
         onclick: () => {
