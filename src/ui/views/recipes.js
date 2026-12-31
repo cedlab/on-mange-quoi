@@ -68,12 +68,12 @@ function card(r) {
 
 /** Tout ce qui réduit ou change la liste : recherche, catégories, filtres, tri. */
 function allActiveCount() {
-  return (String(criteria.q || '').trim() ? 1 : 0) + (criteria.categories?.length ? 1 : 0)
+  return (String(criteria.q || '').trim() ? 1 : 0)
     + activeFilterCount() + (criteria.sort && criteria.sort !== 'az' ? 1 : 0);
 }
 
 function activeFilterCount() {
-  return (criteria.minRating ? 1 : 0) + (criteria.maxMinutes ? 1 : 0) + (criteria.sourceTypes?.length || 0)
+  return (criteria.categories?.length || 0) + (criteria.minRating ? 1 : 0) + (criteria.maxMinutes ? 1 : 0) + (criteria.sourceTypes?.length || 0)
     + (criteria.tags?.length || 0) + (criteria.uncategorized ? 1 : 0);
 }
 
@@ -88,7 +88,12 @@ function filtersSheet(onChange) {
   const chip = (label, on, onclick) => h('button', { type: 'button', class: `chip-select ${on ? 'on' : ''}`, onclick }, label);
   const draw = () => {
     const tags = allTags(store.activeRecipes);
+    const cats = new Set(criteria.categories || []);
     setChildren(body,
+      h('div', { class: 'field' }, h('label', null, 'Catégorie'),
+        h('div', { class: 'chips' },
+          chip('Tout', !cats.size, () => { criteria.categories = []; changed(); }),
+          CATEGORIES.map((c) => chip(`${c.emoji} ${c.label}`, cats.has(c.id), () => { toggleIn('categories', c.id); changed(); })))),
       h('div', { class: 'field' }, h('label', null, 'Trier par'),
         segmented([
           { value: 'az', label: 'A → Z' }, { value: 'rating', label: 'Note' },
@@ -110,7 +115,7 @@ function filtersSheet(onChange) {
         chip('Sans catégorie seulement', criteria.uncategorized, () => { criteria.uncategorized = !criteria.uncategorized || undefined; changed(); })),
       h('button', {
         class: 'btn ghost', onclick: () => {
-          criteria = { sort: 'az', q: criteria.q, categories: criteria.categories };
+          criteria = { sort: criteria.sort || 'az', q: criteria.q };
           changed();
         },
       }, 'Effacer les filtres'));
@@ -128,7 +133,7 @@ export function recipesView() {
   const results = h('div', { class: 'recipe-list' });
   const countEl = h('p', { class: 'small muted list-count' });
   const resetBar = h('div', { class: 'reset-bar hidden' });
-  const catChips = h('div', { class: 'filters' });
+  const quickSorts = h('div', { class: 'filters' });
   const filterBtn = h('button', { class: 'icon-btn badge-host', 'aria-label': 'Filtres et tri', onclick: () => filtersSheet(update) }, icon('filter'));
   let observer = null;
 
@@ -142,24 +147,18 @@ export function recipesView() {
     },
   });
 
-  function drawCats() {
-    const selected = new Set(criteria.categories || []);
-    setChildren(catChips,
-      h('button', { class: `chip-select ${selected.size ? '' : 'on'}`, onclick: () => { criteria.categories = []; saveCriteria(); update(); } }, 'Tout'),
-      CATEGORIES.map((c) => h('button', {
-        class: `chip-select ${selected.has(c.id) ? 'on' : ''}`,
-        onclick: () => {
-          if (selected.has(c.id)) selected.delete(c.id);
-          else selected.add(c.id);
-          criteria.categories = [...selected];
-          saveCriteria();
-          update();
-        },
-      }, `${c.emoji} ${c.label}`)));
+  // Raccourcis de tri : un toucher trie, un second revient à l'ordre alphabétique.
+  // (Les catégories sont dans « Filtres et tri ».)
+  function drawSorts() {
+    const sortChip = (value, label) => h('button', {
+      class: `chip-select ${criteria.sort === value ? 'on' : ''}`, 'aria-pressed': String(criteria.sort === value),
+      onclick: () => { criteria.sort = criteria.sort === value ? 'az' : value; saveCriteria(); update(); },
+    }, label);
+    setChildren(quickSorts, sortChip('recent', '🕒 Récentes'), sortChip('rating', '⭐ Mieux notées'));
   }
 
   function update() {
-    drawCats();
+    drawSorts();
     // Recherche, catégorie, entonnoir, tri : une ligne pour tout remettre à zéro.
     const all = allActiveCount();
     resetBar.classList.toggle('hidden', !all);
@@ -227,7 +226,7 @@ export function recipesView() {
       actions: [h('button', { class: 'icon-btn', 'aria-label': 'Ajouter une recette', onclick: newRecipeMenu }, icon('plus'))],
     }),
     h('div', { class: 'search-bar' }, h('div', { class: 'search-wrap' }, icon('search', 18), search), filterBtn),
-    catChips,
+    quickSorts,
     resetBar,
     countEl,
     results);
