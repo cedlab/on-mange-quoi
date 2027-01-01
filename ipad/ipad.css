@@ -1,0 +1,75 @@
+/* Retouches propres à l'iPad (iOS 12), chargées après la feuille normale convertie. */
+
+/* Barres opaques : le flou est trop lent sur cet appareil. */
+.topbar,
+.selection-bar { background: var(--bg); }
+.tabbar,
+.sticky-actions { background: var(--surface); }
+
+/* aspect-ratio : hauteurs fixes. */
+.recipe-photo { height: 46vh; }
+.photo-edit img,
+.photo-placeholder { height: 270px; }
+
+/* Messages d'erreur (ipad/polyfills.js). */
+.ipad-error {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 84px;
+  z-index: 9999;
+  padding: 16px;
+  border-radius: 12px;
+  background: #b42318;
+  color: #fff;
+  font: 600 18px/1.4 -apple-system, sans-serif;
+  word-break: break-word;
+}
+
+/* Les contours (outline) ne suivent pas les coins arrondis dans Safari 12. */
+.cday.today .cday-card {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.cday.selected .cday-card {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+/* Glisser pour réordonner : pas d'aperçu ni de sélection de texte pendant l'appui long. */
+.cday-lines > *,
+.slot-entry,
+.drag-handle {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+
+/* Barres du haut et du bas sur toute la largeur de l'écran. */
+.topbar { box-shadow: -200px 0 0 var(--bg), 200px 0 0 var(--bg); }
+.tabbar { border-top-color: transparent; box-shadow: -200px 0 0 var(--surface), 200px 0 0 var(--surface); }
+
+/* --- Planning dans la cuisine : lisible de loin ------------------------------------ */
+.cday-meal { font-size: 1.1rem; }
+.cday-line.child .cday-meal { font-size: 1.02rem; }
+.cday-label { width: 66px; font-size: 0.85rem; }
+.cday-meal img,
+.cday-recipe-icon { width: 28px; height: 28px; }
+
+/* En paysage : la semaine sur deux colonnes, pour la voir sans défiler. */
+@media (orientation: landscape) and (min-width: 1000px) {
+  .week {
+    width: 1000px;
+    margin-left: -140px;
+  }
+  .cweek {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-gap: 10px 16px;
+    align-items: start;
+  }
+  .cweek > * + * { margin-top: 0 !important; }
+  .week-nav,
+  .week-actions { max-width: 720px; margin-left: auto !important; margin-right: auto; }
+}

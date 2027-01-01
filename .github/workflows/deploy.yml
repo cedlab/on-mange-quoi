@@ -58,6 +58,23 @@ jobs:
           grep -oE '["'"'"'][^"'"'"']*/__/[^"'"'"']*["'"'"']' "$out"/auth/*.js | sort | uniq -c || true
           if grep -qE '["'"'"'=]/__/' "$out"/auth/*; then echo "Chemin /__/ non corrigé" >&2; exit 1; fi
           ls -la "$out/auth" "$out/firebase"
+      # Version pour un vieil iPad (iOS 12), dans /on-mange-quoi/ipad/ (voir ipad/README.md).
+      # Après la compilation normale : ses fichiers n'entrent pas dans le pré-cache de sw.js.
+      # Si elle échoue, l'appli normale est publiée quand même (sans /ipad/).
+      - name: Version iPad (facultative)
+        id: ipad
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          npm run build:ipad
+          rm -rf dist/ipad
+          cp -r dist-ipad dist/ipad
+      - name: Version iPad non publiée
+        if: steps.ipad.outcome != 'success'
+        run: |
+          rm -rf dist/ipad
+          echo "::warning::La version iPad n'a pas pu être compilée ou contrôlée : /ipad/ est absent de cette publication."
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
