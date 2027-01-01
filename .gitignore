@@ -1,6 +1,7 @@
 # --- Dépendances et compilation ---
 node_modules/
 dist/
+dist-ipad/
 coverage/
 *.log
 .DS_Store
